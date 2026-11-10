@@ -95,12 +95,15 @@ public class XML {
 
         // Retry the request until it succeeds
         HttpResponse<String> response;
+        int timeout = 1000; // initial timeout in milliseconds
         while (true) {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             // Check if error page
-            if (!response.body().contains("!DOCTYPE html") && !response.body().contains("# 502 Gateway Timeout")) {
+            if (!response.body().contains("# 429") && !response.body().contains("# 502")) {
                 break;
             }
+            Thread.sleep(timeout);
+            timeout += 1000;
         }
         Builder builder = new Builder();
         try {
