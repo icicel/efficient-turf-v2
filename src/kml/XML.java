@@ -1,9 +1,11 @@
 package kml;
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
@@ -20,14 +22,20 @@ public class XML {
 
     public Set<Connection> ways;
 
-    // Load from path
+    // Load directly from path
     public XML(Path path) throws IOException, ParsingException {
-        Builder builder = new Builder();
-        Document xml = builder.build(path.toFile());
-        parse(xml);
+        parse(path.toFile());
     }
 
-    private void parse(Document xml) {
+    private void parse(File xmlFile) throws IOException, ParsingException {
+        Builder builder = new Builder();
+        Document xml;
+        try {
+            xml = builder.build(xmlFile);
+        } catch (ParsingException e) {
+            System.out.println("Error parsing XML: " + e.getMessage());
+            throw e;
+        }
         this.ways = new HashSet<>();
         Element root = xml.getRootElement();
 
@@ -72,8 +80,8 @@ public class XML {
         }
     }
 
-    // Load from Overpass API with a bounding box
-    public XML(double south, double west, double north, double east) throws IOException, ParsingException, InterruptedException {
+    // Load from Overpass API with a bounding box and cache the result to a file before parsing
+    public XML(Path cachePath, double south, double west, double north, double east) throws IOException, ParsingException, InterruptedException {
         StringBuilder data = new StringBuilder(
             "[bbox:" + south + "," + west + "," + north + "," + east + "];" +
             "(" +
@@ -105,15 +113,8 @@ public class XML {
             Thread.sleep(timeout);
             timeout += 1000;
         }
-        Builder builder = new Builder();
-        try {
-            Document xml = builder.build(response.body(), null);
-            parse(xml);
-        } catch (ParsingException e) {
-            System.out.println("Error parsing XML: " + e.getMessage());
-            System.out.println("Response body: " + response.body());
-            throw e;
-        }
+        Files.writeString(cachePath, response.body());
+        parse(cachePath.toFile());
     }
 
     public double highwayWeight(String highway) {

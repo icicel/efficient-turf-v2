@@ -148,19 +148,7 @@ public class Turf extends Logging implements Serializable {
     }
 
     // Get zones from the given KML file
-    // Get connections from Overpass API
-    // Imply crossings
-    public Turf(Path zoneKml)
-    throws IOException, InterruptedException, ParsingException {
-        this(zoneKml, null, (String[]) null);
-    }
-    public Turf(Path zoneKml, String[] blacklist)
-    throws IOException, InterruptedException, ParsingException {
-        this(zoneKml, null, blacklist);
-    }
-
-    // Get zones from the given KML file
-    // Get connections from the given Overpass XML file
+    // Get connections from the given Overpass XML file (or create one from the API there if nonexistent)
     // Imply crossings
     public Turf(Path zoneKml, Path networkXml, String[] blacklist)
     throws IOException, InterruptedException, ParsingException {
@@ -194,11 +182,11 @@ public class Turf extends Logging implements Serializable {
         maxLat += 0.01;
         minLon -= 0.01;
         maxLon += 0.01;
-        // If an XML is provided, use it instead of calling the API
+        // If XML does not exist, get it from the Overpass API
         XML xml;
-        if (networkXml == null) {
-            log("Turf: Getting XML from Overpass API...");
-            xml = new XML(minLat, minLon, maxLat, maxLon);
+        if (!Files.exists(networkXml)) {
+            log("Turf: No XML found, getting from Overpass API...");
+            xml = new XML(networkXml, minLat, minLon, maxLat, maxLon);
         } else {
             log("Turf: Reading XML at " + networkXml + "...");
             xml = new XML(networkXml);
